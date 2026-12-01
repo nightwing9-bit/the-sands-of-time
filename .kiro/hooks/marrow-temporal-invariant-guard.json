@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "marrow-temporal-invariant-guard",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "node tools/verify/hook-launch.mjs H07"
+      },
+      "timeout": 115,
+      "enabled": true,
+      "matcher": "src/ShelfReservations\\.Marrow/(ShelfAdapter|ShelfHost)\\.cs$"
+    }
+  ]
+}

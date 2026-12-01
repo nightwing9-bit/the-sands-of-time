@@ -15,6 +15,47 @@
       ],
       "disabled": true,
       "autoApprove": []
+    },
+    "marrow-runtime": {
+      "command": "node",
+      "args": [
+        "tools/marrow-runtime-mcp/launch.mjs",
+        "runtime"
+      ],
+      "disabled": false,
+      "autoApprove": []
+    },
+    "playwright": {
+      "command": "node",
+      "args": [
+        "tools/marrow-runtime-mcp/launch.mjs",
+        "workflow-playwright"
+      ],
+      "disabled": false,
+      "autoApprove": [],
+      "disabledTools": [
+        "browser_console_messages",
+        "browser_drop",
+        "browser_evaluate",
+        "browser_file_upload",
+        "browser_handle_dialog",
+        "browser_install",
+        "browser_network_request",
+        "browser_network_requests",
+        "browser_run_code_unsafe",
+        "browser_set_storage_state",
+        "browser_storage_state",
+        "browser_take_screenshot"
+      ]
+    },
+    "marrow-intelligence": {
+      "command": "node",
+      "args": [
+        "tools/marrow-runtime-mcp/launch.mjs",
+        "intelligence"
+      ],
+      "disabled": false,
+      "autoApprove": []
     }
   }
 }

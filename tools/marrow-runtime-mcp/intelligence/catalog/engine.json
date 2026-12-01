@@ -1,0 +1,2926 @@
+{
+  "metadata": {
+    "schemaVersion": 1,
+    "catalogVersion": "1.0.0",
+    "engine": {
+      "timelineApi": 1,
+      "framework": "net10.0",
+      "sdk": "10.0.402",
+      "rollForward": "latestFeature",
+      "head": "7cf9fa2ac71c0802300ca652fef96470fc2815d1",
+      "tree": "4f202d3b84891b7fa69abf692426329a660d3a59"
+    },
+    "evidencePolicy": "Whole-file SHA-256 fingerprints and source anchors verify drift. Source tests are test definitions; no engine/domain tests ran in Stage 07."
+  },
+  "contracts": [
+    {
+      "id": "ITimelineEngine",
+      "category": "lifecycle",
+      "classification": "implemented",
+      "summary": "Public v1 lifecycle. Create needs a verified owner, full genesis, pins and a stable key. Append uses the expected previous position. Complete verifies before promotion. Fork needs a Verified source. Compare needs shared lineage and readable coordinates. Expected errors are typed; invalid arguments can throw. Infrastructure constructs the shipped implementation.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "public interface ITimelineEngine",
+          "lines": [
+            80,
+            119
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public interface ITimelineEngine<TState, TInput, TContext>\n{\n    Task<Result<TimelineId, TimelineError>> CreateSourceAsync(\n        CreateSourceRequest<TState, TContext> source, string operationKey, CancellationToken ct);\n\n    Task<Result<AppendReceipt, TimelineError>> AppendAsync(\n        TimelineId history, long expectedLastPosition, StepRecord<TInput> nextStep,\n        string operationKey, CancellationToken ct);\n\n    Task<Result<CompletionReceipt, TimelineError>> CompleteAsync(\n        TimelineId history, long expectedLastPosition, CancellationToken ct);\n\n    Task<Result<VerifiedState<TState>, TimelineError>> RestoreAsync(\n        TimelineId history, long position, CancellationToken ct);\n\n    Task<Result<VerifiedReplay<TState>, TimelineError>> ReplayAsync(\n        TimelineId history, CancellationToken ct);\n\n    Task<Result<TimelineId, TimelineError>> ForkAsync(\n        TimelineId source, long forkPosition, string operationKey,\n        TContext pinnedBranchContext, CancellationToken ct);\n\n    Task<Result<IReadOnlyList<AlignedState<TState>>, TimelineError>> CompareAlignedAsync(\n        TimelineId source, TimelineId alternative, IReadOnlyList<long> positions,\n        CancellationToken ct);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Sibling_branches_with_changed_contexts_are_independent_and_reproducible_after_a_cold_restart",
+          "lines": [
+            24,
+            24
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "CreateSourceRequest",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Verified owner, pinned versions/context, complete position-0 state, rules/seed hashes. Blank owner or null version throws.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "CreateSourceRequest",
+          "lines": [
+            10,
+            16
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record CreateSourceRequest<TState, TContext>(\n    string OwnerId,\n    TimelineVersionKey Versions,\n    TState InitialState,\n    TContext PinnedContext,\n    string RulesHash,\n    string SeedHash)",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "AppendReceipt",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Committed position and state/record hashes. A matching retry returns the receipt.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "AppendReceipt",
+          "lines": [
+            26,
+            26
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record AppendReceipt(TimelineId Timeline, long Position, string StateHash, string RecordHash);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "CompletionReceipt",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Terminal coordinate, hashes and status after verification.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "CompletionReceipt",
+          "lines": [
+            29,
+            34
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record CompletionReceipt(\n    TimelineId Timeline,\n    long FinalPosition,\n    string FinalStateHash,\n    string LastRecordHash,\n    HistoryStatus Status);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "StateHashOrigin",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Distinguishes stored checkpoint digest from a computed digest checked against chain evidence.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "StateHashOrigin",
+          "lines": [
+            37,
+            48
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public enum StateHashOrigin\n{\n    StoredCheckpoint,\n\n    ReconstructedFromVerifiedChain,\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "VerifiedState",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Exact state and hash provenance at a coordinate; status belongs to the whole history.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "VerifiedState",
+          "lines": [
+            54,
+            60
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record VerifiedState<TState>(\n    TimelineId Timeline,\n    long Position,\n    TState State,\n    string StateHash,\n    StateHashOrigin HashOrigin,\n    HistoryStatus HistoryStatus);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "VerifiedReplay",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Full verified fold and terminal hashes; verification does not itself change status.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "VerifiedReplay",
+          "lines": [
+            63,
+            69
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record VerifiedReplay<TState>(\n    TimelineId Timeline,\n    long FinalPosition,\n    TState FinalState,\n    string FinalStateHash,\n    string LastRecordHash,\n    HistoryStatus Status);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "AlignedState",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Two verified states at one logical position; domain computes outcome metrics.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineEngine.cs",
+          "symbol": "AlignedState",
+          "lines": [
+            72,
+            72
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record AlignedState<TState>(long Position, VerifiedState<TState> Source, VerifiedState<TState> Alternative);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "HistoryStatus",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Recording accepts appends; completion promotes to Verified; Failed is terminal.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/HistoryModel.cs",
+          "symbol": "HistoryStatus",
+          "lines": [
+            4,
+            9
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public enum HistoryStatus\n{\n    Recording,\n    Verified,\n    Failed,\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "HistoryManifest",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Identity, version pins, hashes, parent and fork coordinate, last position and lifecycle.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/HistoryModel.cs",
+          "symbol": "HistoryManifest",
+          "lines": [
+            15,
+            37
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record HistoryManifest(\n    TimelineId Id,\n    string DomainId,\n    string OwnerId,\n    string InputSchemaVersion,\n    string StateSchemaVersion,\n    string ContextSchemaVersion,\n    string ContextHash,\n    string ContextArtifactRef,\n    string ReducerVersion,\n    string RulesHash,\n    string SeedHash,\n    long LastPosition,\n    string LatestStateHash,\n    string LastRecordHash,\n    TimelineId? ParentId,\n    long? ForkPosition,\n    HistoryStatus Status)\n{\n    public TimelineVersionKey Versions =>\n        new(DomainId, ReducerVersion, InputSchemaVersion, StateSchemaVersion, ContextSchemaVersion);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Sibling_branches_with_changed_contexts_are_independent_and_reproducible_after_a_cold_restart",
+          "lines": [
+            24,
+            24
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "StepRecord",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Non-null input collection; empty steps allowed. Engine enforces contiguous positions.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/HistoryModel.cs",
+          "symbol": "StepRecord",
+          "lines": [
+            43,
+            43
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record StepRecord<TInput>(long Position, IReadOnlyList<OrderedInput<TInput>> Inputs)",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/TimelineRulesTests.cs",
+          "symbol": "Inputs_are_ordered_by_ordinal_then_ordinal_input_id_without_mutating_the_step",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "OrderedInput",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Stable nonblank ID, ordinal and payload; sorted by ordinal then ordinal ID; duplicates conflict.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/HistoryModel.cs",
+          "symbol": "OrderedInput",
+          "lines": [
+            53,
+            53
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record OrderedInput<T>(string InputId, int Ordinal, T Payload)",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/TimelineRulesTests.cs",
+          "symbol": "Inputs_are_ordered_by_ordinal_then_ordinal_input_id_without_mutating_the_step",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelineId",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "GUID identity for source or child; persisted resolution may return NotFound.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineIdentity.cs",
+          "symbol": "TimelineId",
+          "lines": [
+            9,
+            9
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public readonly record struct TimelineId(Guid Value);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelinePosition",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Nonnegative long. Wire parse accepts canonical decimal in Int64 range, rejects sign, leading zero and overflow.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineIdentity.cs",
+          "symbol": "TimelinePosition",
+          "lines": [
+            15,
+            55
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public readonly record struct TimelinePosition\n{\n    public TimelinePosition(long value)\n    {\n        ArgumentOutOfRangeException.ThrowIfNegative(value);\n        Value = value;\n    }\n\n    public long Value { get; }\n\n    public static TimelinePosition Initial => default;\n\n    public string ToWireString() => Value.ToString(CultureInfo.InvariantCulture);\n\n    public static bool TryParseWire(string? text, out TimelinePosition position)\n    {\n        position = default;\n        if (string.IsNullOrEmpty(text) || (text.Length > 1 && text[0] == '0'))\n        {\n            return false;\n        }\n\n        foreach (var c in text)\n        {\n            if (c is < '0' or > '9')\n            {\n                return false;\n            }\n        }\n\n        if (!long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value))\n        {\n            return false;\n        }\n\n        position = new TimelinePosition(value);\n        return true;\n    }\n\n    public override string ToString() => ToWireString();\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "IDeterministicTransition",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Apply returns the next state from previous state, logical position, canonical ordered inputs and pinned context. Domain must supply pure deterministic behavior.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Codecs.cs",
+          "symbol": "IDeterministicTransition",
+          "lines": [
+            7,
+            10
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public interface IDeterministicTransition<TState, TInput, TContext>\n{\n    TState Apply(TState previous, long position, IReadOnlyList<OrderedInput<TInput>> inputs, TContext pinnedContext);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayPropertyTests.cs",
+          "symbol": "Event_histories_restore_every_position_to_its_recorded_hash",
+          "lines": [
+            57,
+            57
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "IStateCodec",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Complete canonical state bytes; decode malformed bytes fails.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Codecs.cs",
+          "symbol": "IStateCodec",
+          "lines": [
+            13,
+            18
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public interface IStateCodec<TState>\n{\n    byte[] EncodeCanonical(TState state);\n\n    TState Decode(ReadOnlySpan<byte> bytes);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "IInputCodec",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Canonical input payload bytes and decoder. Historical bytes must round-trip.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Codecs.cs",
+          "symbol": "IInputCodec",
+          "lines": [
+            21,
+            26
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public interface IInputCodec<TInput>\n{\n    byte[] EncodeCanonical(TInput input);\n\n    TInput Decode(ReadOnlySpan<byte> bytes);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "IContextCodec",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Canonical durable context bytes and decoder. Current defaults cannot replace historical context.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Codecs.cs",
+          "symbol": "IContextCodec",
+          "lines": [
+            29,
+            34
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public interface IContextCodec<TContext>\n{\n    byte[] EncodeCanonical(TContext context);\n\n    TContext Decode(ReadOnlySpan<byte> bytes);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelineVersionKey",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Five case-sensitive, nonblank pins: domain, reducer, input, state and context schema versions.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Versioning.cs",
+          "symbol": "TimelineVersionKey",
+          "lines": [
+            6,
+            11
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record TimelineVersionKey(\n    string DomainId,\n    string ReducerVersion,\n    string InputSchemaVersion,\n    string StateSchemaVersion,\n    string ContextSchemaVersion)",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelineComponents",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "One key supplies transition and all three codecs.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Versioning.cs",
+          "symbol": "TimelineComponents",
+          "lines": [
+            24,
+            29
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record TimelineComponents<TState, TInput, TContext>(\n    TimelineVersionKey Versions,\n    IDeterministicTransition<TState, TInput, TContext> Transition,\n    IStateCodec<TState> StateCodec,\n    IInputCodec<TInput> InputCodec,\n    IContextCodec<TContext> ContextCodec);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "ITimelineVersionResolver",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Resolve exact pinned components or IncompatibleVersion.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Versioning.cs",
+          "symbol": "ITimelineVersionResolver",
+          "lines": [
+            35,
+            38
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public interface ITimelineVersionResolver<TState, TInput, TContext>\n{\n    Result<TimelineComponents<TState, TInput, TContext>, TimelineError> Resolve(TimelineVersionKey versions);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelineVersionRegistry",
+      "category": "adapter",
+      "classification": "implemented",
+      "summary": "Immutable exact-match resolver. Duplicate keys and null registrations throw.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Versioning.cs",
+          "symbol": "TimelineVersionRegistry",
+          "lines": [
+            41,
+            67
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed class TimelineVersionRegistry<TState, TInput, TContext> : ITimelineVersionResolver<TState, TInput, TContext>\n{\n    private readonly Dictionary<TimelineVersionKey, TimelineComponents<TState, TInput, TContext>> _byKey = new();\n\n    public TimelineVersionRegistry(IEnumerable<TimelineComponents<TState, TInput, TContext>> registrations)\n    {\n        ArgumentNullException.ThrowIfNull(registrations);\n        foreach (var registration in registrations)\n        {\n            ArgumentNullException.ThrowIfNull(registration);\n            if (!_byKey.TryAdd(registration.Versions, registration))\n            {\n                throw new ArgumentException($\"Duplicate Timeline version registration: {registration.Versions}.\", nameof(registrations));\n            }\n        }\n    }\n\n    public Result<TimelineComponents<TState, TInput, TContext>, TimelineError> Resolve(TimelineVersionKey versions)\n    {\n        ArgumentNullException.ThrowIfNull(versions);\n        return _byKey.TryGetValue(versions, out var components)\n            ? TimelineResult.Ok(components)\n            : TimelineResult.Fail<TimelineComponents<TState, TInput, TContext>>(\n                TimelineErrorCode.IncompatibleVersion,\n                $\"No registered reducer/codec for {versions}.\");\n    }\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelineErrorCode",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Frozen expected failure categories; domain or host must enforce actor authorization.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineErrors.cs",
+          "symbol": "TimelineErrorCode",
+          "lines": [
+            6,
+            16
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public enum TimelineErrorCode\n{\n    NotFound,\n    Forbidden,\n    InvalidPosition,\n    IncompatibleVersion,\n    CorruptHistory,\n    Conflict,\n    Cancelled,\n}\n",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "TimelineError",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Typed code and diagnostic text.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/TimelineErrors.cs",
+          "symbol": "TimelineError",
+          "lines": [
+            18,
+            18
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline",
+      "project": "Marrow.Timeline",
+      "visibility": "public",
+      "declaration": "public sealed record TimelineError(TimelineErrorCode Code, string Message);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "AddMarrowTimeline",
+      "category": "persistence",
+      "classification": "implemented",
+      "summary": "Public composition; singleton per closed domain shape, positive checkpoint interval, exact historical registrations and a long-lived authorized NpgsqlDataSource. Duplicate engine/key or invalid arguments throw. Database schema is provisioned separately.",
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "AddMarrowTimeline",
+          "lines": [
+            23,
+            32
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Infrastructure.Timeline",
+      "project": "Marrow.Infrastructure",
+      "visibility": "public",
+      "declaration": "    public static IServiceCollection AddMarrowTimeline<TState, TInput, TContext>(\n        this IServiceCollection services,\n        IEnumerable<TimelineComponents<TState, TInput, TContext>> registrations,\n        int checkpointInterval) =>\n        AddMarrowTimeline(services, registrations, checkpointInterval, null);\n\n    public static IServiceCollection AddMarrowTimeline<TState, TInput, TContext>(\n        this IServiceCollection services,\n        IEnumerable<TimelineComponents<TState, TInput, TContext>> registrations,\n        int checkpointInterval, Func<IServiceProvider, NpgsqlDataSource>? dataSource)",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/EndToEnd/CrossDomainShapeGateTests.cs",
+          "symbol": "CrossDomainShapeGateTests",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "ITimelineStore",
+      "category": "persistence",
+      "classification": "implemented",
+      "summary": "Internal persistence port, including nearest checkpoint lookup. No public external store plug-in. Infrastructure implements it through friend access.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/ITimelineStore.cs",
+          "symbol": "internal interface ITimelineStore",
+          "lines": [
+            83,
+            124
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline.Internal",
+      "project": "Marrow.Timeline",
+      "visibility": "internal",
+      "declaration": "internal interface ITimelineStore\n{\n    Task<Result<StoredHistory, TimelineError>> CreateHistoryAsync(NewHistory request, CancellationToken ct);\n\n    Task<Result<AppendReceipt, TimelineError>> AppendStepAsync(NewStep request, CancellationToken ct);\n\n    Task<Result<StoredHistory, TimelineError>> GetHistoryAsync(TimelineId id, CancellationToken ct);\n\n    Task<Result<IReadOnlyList<StoredStep>, TimelineError>> ReadStepsAsync(\n        TimelineId id, long afterPosition, long throughPosition, CancellationToken ct);\n\n    Task<Result<StoredCheckpoint, TimelineError>> ReadNearestCheckpointAsync(TimelineId id, long atOrBefore, CancellationToken ct);\n\n    Task<Result<StoredContext, TimelineError>> ReadContextAsync(string contextArtifactRef, CancellationToken ct);\n\n    Task<Result<CompletionReceipt, TimelineError>> MarkVerifiedAsync(\n        TimelineId id, long expectedLastPosition, string replayedFinalStateHash, CancellationToken ct);\n\n    Task<Result<StoredHistory, TimelineError>> MarkFailedAsync(TimelineId id, string reason, CancellationToken ct);\n}",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Persistence/PostgresTimelineStoreTests.cs",
+          "symbol": "PostgresTimelineStoreTests",
+          "lines": [
+            15,
+            15
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "StoredCheckpoint",
+      "category": "persistence",
+      "classification": "implemented",
+      "summary": "Internal full canonical state bytes at one position, state schema version and hash. No public snapshot import/export contract.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/ITimelineStore.cs",
+          "symbol": "internal sealed record StoredCheckpoint",
+          "lines": [
+            72,
+            72
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Timeline.Internal",
+      "project": "Marrow.Timeline",
+      "visibility": "internal",
+      "declaration": "internal sealed record StoredCheckpoint(long Position, string StateSchemaVersion, byte[] CanonicalState, string StateHash);",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ]
+    },
+    {
+      "id": "Result",
+      "category": "lifecycle",
+      "classification": "implemented",
+      "summary": "Kernel success/failure union. TError is notnull. Read the appropriate arm or use TryGetValue/TryGetError.",
+      "sources": [
+        {
+          "path": "src/Marrow.Kernel/Results/Result.cs",
+          "symbol": "where TError : notnull",
+          "lines": [
+            9,
+            9
+          ],
+          "kind": "source"
+        }
+      ],
+      "namespace": "Marrow.Kernel.Results",
+      "project": "Marrow.Kernel",
+      "visibility": "public",
+      "declaration": "public sealed class Result<TValue, TError> where TError : notnull"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "ordered-journal",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Create an authoritative position-0 state/context; commit contiguous steps in canonical order.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "StepRecord",
+        "OrderedInput"
+      ],
+      "preconditions": "Recording status, current expected position, stable per-history input IDs and operation keys.",
+      "limitations": "The caller assigns domain meaning and logical ordering; timestamps are payload.",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/TimelineRulesTests.cs",
+          "symbol": "Inputs_are_ordered_by_ordinal_then_ordinal_input_id_without_mutating_the_step",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "verified-restore",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Restore an exact historical state using a complete checkpoint and verified chain; replay from genesis through the head.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "VerifiedState",
+        "StoredCheckpoint"
+      ],
+      "preconditions": "Complete initial state; pinned reducer and codecs; position within readable bounds.",
+      "limitations": "Restore reports hash provenance and can return a Recording prefix. Domain purity remains required.",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayPropertyTests.cs",
+          "symbol": "Event_histories_restore_every_position_to_its_recorded_hash",
+          "lines": [
+            57,
+            57
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "verified-completion",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Verify a contiguous chain and terminal state before transitioning a Recording history to Verified.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "CompletionReceipt"
+      ],
+      "preconditions": "Current head and replayable history.",
+      "limitations": "A corrupt Recording history may become Failed; replay alone does not promote it.",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "independent-fork",
+      "category": "branching",
+      "classification": "implemented",
+      "summary": "Create a new Recording child inheriting a Verified prefix, then append a distinct suffix.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "HistoryManifest"
+      ],
+      "preconditions": "Verified source and in-range fork coordinate, operation key, resolvable pinned child context.",
+      "limitations": "Core permits the terminal position. Domain policies may narrow the range. Child uses the source version tuple and its own context for its suffix.",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Sibling_branches_with_changed_contexts_are_independent_and_reproducible_after_a_cold_restart",
+          "lines": [
+            24,
+            24
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "aligned-comparison",
+      "category": "comparison",
+      "classification": "implemented",
+      "summary": "Return a pair of verified states per requested logical position.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "Histories do not descend from the same source",
+          "lines": [
+            330,
+            330
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "AlignedState"
+      ],
+      "preconditions": "Shared root and readable positions on both histories, historically resolvable versions.",
+      "limitations": "No generic outcome metric or semantic compatibility judgment; the domain chooses alignment and measures outcomes.",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Aligned_compare_returns_verified_states_per_position_with_each_history_status",
+          "lines": [
+            217,
+            217
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "historical-version-pins",
+      "category": "versioning",
+      "classification": "implemented",
+      "summary": "Resolve exact historical codecs and reducer and use each segment’s pinned context.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Versioning.cs",
+          "symbol": "class TimelineVersionRegistry",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "TimelineVersionKey",
+        "TimelineComponents",
+        "ITimelineVersionResolver"
+      ],
+      "preconditions": "Keep every historical registration and canonical artifact needed by a reachable segment.",
+      "limitations": "No automatic codec migration or fallback to the current reducer.",
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "postgres-composition",
+      "category": "persistence",
+      "classification": "implemented",
+      "summary": "Compose the shipped engine with its internal transactional PostgreSQL store.",
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "scripts/db/migrations/marrow_timeline/0001_timeline_journal.sql",
+          "symbol": "CREATE ROLE marrow_timeline_runtime",
+          "lines": [
+            15,
+            15
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "AddMarrowTimeline",
+        "ITimelineStore"
+      ],
+      "preconditions": "Host DI, NpgsqlDataSource, migrated marrow_timeline schema and appropriate runtime database role.",
+      "limitations": "No externally implementable public persistence interface. Other Infrastructure features are not prerequisites for Timeline operations.",
+      "tests": [
+        {
+          "path": "tests/Architecture/ModuleArchitectureTests.cs",
+          "symbol": "Infrastructure_knows_no_domain_and_no_host",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ],
+      "domains": [
+        "ghost-lap",
+        "revenant"
+      ]
+    },
+    {
+      "id": "external-distribution",
+      "category": "boundary",
+      "classification": "unsupported",
+      "summary": "The inspected baseline has project references and domain API endpoints. No shipped Marrow NuGet distribution, native JavaScript/Python bindings or generic remote Marrow engine API was found.",
+      "sources": [
+        {
+          "path": "TheSandsOfTime.slnx",
+          "symbol": "Marrow.Timeline.csproj",
+          "lines": [
+            10,
+            10
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Hosts.Api/Program.cs",
+          "symbol": "AddMarrowTimeline",
+          "lines": [
+            26,
+            26
+          ],
+          "kind": "source"
+        }
+      ],
+      "limitations": "Source inventory finding for this baseline; a cross-language service requires new implementation.",
+      "preconditions": "Evaluate against the reviewed source baseline.",
+      "contracts": [
+        "AddMarrowTimeline"
+      ],
+      "domains": [],
+      "tests": []
+    }
+  ],
+  "adapters": [
+    {
+      "id": "ghost-lap",
+      "category": "domain",
+      "classification": "demonstrated_by_existing_domain",
+      "summary": "Solo history depends on shared ITimelineEngine<GameState, GameInput, GameContext>. Multiplayer remains a separate authoritative Realtime path.",
+      "sources": [
+        {
+          "path": "src/GhostLap/Simulation/GhostLapTransition.cs",
+          "symbol": "public sealed class GhostLapTransition :",
+          "lines": [
+            27,
+            27
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Solo/TickRecorder.cs",
+          "symbol": "_engine.AppendAsync",
+          "lines": [
+            123,
+            123
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Solo/SoloBranches.cs",
+          "symbol": "_engine.ForkAsync",
+          "lines": [
+            194,
+            194
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Solo/SoloOriginals.cs",
+          "symbol": "_engine.CreateSourceAsync",
+          "lines": [
+            64,
+            64
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Timeline/GhostLapTimelineVersions.cs",
+          "symbol": "CheckpointInterval = 60",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Hosts.Realtime/GhostLap/Solo/GhostLapSoloRegistration.cs",
+          "symbol": "services.AddMarrowTimeline",
+          "lines": [
+            30,
+            30
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Solo/SoloBranches.cs",
+          "symbol": "_engine.CompareAlignedAsync",
+          "lines": [
+            273,
+            273
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "IDeterministicTransition",
+        "AddMarrowTimeline"
+      ],
+      "tests": [
+        {
+          "path": "tests/GhostLap/Solo/SoloOriginalTests.cs",
+          "symbol": "Restore_from_the_database_at_every_tick_equals_the_uninterrupted_live_state",
+          "lines": [
+            97,
+            97
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Solo/SoloBranchTests.cs",
+          "symbol": "Branch_with_changed_inputs_changes_the_outcome_and_leaves_every_source_row_unchanged",
+          "lines": [
+            63,
+            63
+          ],
+          "kind": "test"
+        }
+      ],
+      "state": "Full fixed-point GameState including tick, players, candles, movement carry, held input, Charge/Burst state and cooldowns; GameInput carries slot, applied tick, sequence, movement and Burst flag.",
+      "coordinate": "Server tick at 30 Hz, position zero genesis. TickRecorder records even empty steps. Solo gameplay narrows fork endpoints beyond core rules.",
+      "transition": "GhostLapTransition applies deterministic game phases with pinned GameContext and canonical codecs. Complete checkpoints every 60 positions plus verified genesis/fork bases and terminal data.",
+      "branching": "SoloBranches forks and restores child at the chosen tick, then TickRecorder continues through AppendAsync. CompareAlignedAsync supplies states for game score/trace interpretation.",
+      "authority": "Realtime host validates actor, drives authoritative simulation and composes Timeline; GhostLap-owned metadata and auth remain separate from the shared journal.",
+      "limitations": "Ghost traces, game inputs and score logic are domain behavior."
+    },
+    {
+      "id": "revenant",
+      "category": "domain",
+      "classification": "demonstrated_by_existing_domain",
+      "summary": "Revenant’s service-backed V4/R8 Replay uses ITimelineEngine<ObservedFinanceState, ObservedFinanceInput, ObservedFinanceContext>. FinanceTimelineAdapter is a distinct earlier PaymentIntent projection.",
+      "sources": [
+        {
+          "path": "src/Revenant/Timeline/ObservedFinanceV4.cs",
+          "symbol": "public sealed class ObservedFinanceTransition :",
+          "lines": [
+            246,
+            246
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Counterfactual/V4ReplayWorker.cs",
+          "symbol": "var child = (await engine.ForkAsync",
+          "lines": [
+            103,
+            143
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Counterfactual/V4CounterfactualEconomics.cs",
+          "symbol": "internal static V4EconomicComparison Compare",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Timeline/FinanceTimelineAdapter.cs",
+          "symbol": "public sealed class FinanceTimelineAdapter",
+          "lines": [
+            74,
+            74
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Hosts.Worker/Program.cs",
+          "symbol": "replayBuilder.Services.AddMarrowTimeline",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Hosts.Api/Program.cs",
+          "symbol": "builder.Services.AddMarrowTimeline",
+          "lines": [
+            26,
+            26
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Timeline/ObservedFinanceV4.cs",
+          "symbol": "CheckpointInterval = 32",
+          "lines": [
+            265,
+            265
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "TimelineVersionKey",
+        "AddMarrowTimeline"
+      ],
+      "tests": [
+        {
+          "path": "tests/Revenant/Counterfactual/V4ReplayPostgresTests.cs",
+          "symbol": "Replay_login_forks_only_its_tenant_and_publishes_verified_readback",
+          "lines": [
+            92,
+            92
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Revenant/Ledger/LedgerConstraintTests.cs",
+          "symbol": "Balanced_groups_conserve_the_six_bank_total_and_every_imbalance_is_refused",
+          "lines": [
+            653,
+            653
+          ],
+          "kind": "test"
+        }
+      ],
+      "state": "ObservedFinanceState contains a LedgerFinanceState projection, effective time/boundary and prefix digest. ObservedFinanceInput holds ordered fact sequence and effective time, including observation seals.",
+      "coordinate": "Observed fact sequence is the engine coordinate. Effective milliseconds and sealed observation boundaries are finance data used to qualify a fork and horizon.",
+      "transition": "ObservedFinanceTransition folds versioned facts and validates the sequence/context. Canonical state/input/context registrations pin policies/model identity; interval 32.",
+      "branching": "V4ReplayWorker verifies source and SQL facts, plans a counterfactual, restores/forks at LastFact, appends child suffix, completes, replays and reads back both histories. V4CounterfactualEconomics.Compare computes domain metrics; earlier FinanceTimelineAdapter uses CompareAlignedAsync.",
+      "authority": "Worker/API apply tenant and actor checks. Replay is isolated from live posting; worker compares source prefix digests, manifest and terminal hashes before publishing.",
+      "limitations": "Accounting, policy evaluation, horizon, tenant isolation and economic metrics belong to Revenant."
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-DET",
+      "category": "core",
+      "classification": "implemented",
+      "summary": "Deterministic reconstruction",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "IDeterministicTransition",
+        "IStateCodec"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayPropertyTests.cs",
+          "symbol": "Event_histories_restore_every_position_to_its_recorded_hash",
+          "lines": [
+            57,
+            57
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Same complete genesis, ordered history, canonical codecs and pinned context; pure reducer.",
+      "generatedDimensions": "Seeds, empty/mixed steps, ordinal ties, codec values",
+      "expected": "Same canonical bytes and hashes on repeated fold and cold replay.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Compare independent folds with cold ReplayAsync; include empty stream."
+      }
+    },
+    {
+      "id": "INV-ORDER",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Journal ordering and retry",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "StepRecord",
+        "OrderedInput",
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/TimelineRulesTests.cs",
+          "symbol": "Inputs_are_ordered_by_ordinal_then_ordinal_input_id_without_mutating_the_step",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Stable input IDs and operation keys per history.",
+      "generatedDimensions": "Duplicate IDs, ordinal ties, permutations, gaps, retry with changed payload",
+      "expected": "Canonical fold order is (Ordinal, InputId); wrong position is InvalidPosition; duplicate/stale/conflicting retry is Conflict.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Compare permuted input batches and assert mutation-free refusal on invalid appends."
+      }
+    },
+    {
+      "id": "INV-EXACT",
+      "category": "history",
+      "classification": "implemented",
+      "summary": "Exact coordinate restoration",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Solo/SoloOriginalTests.cs",
+          "symbol": "Restore_from_the_database_at_every_tick_equals_the_uninterrupted_live_state",
+          "lines": [
+            97,
+            97
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Complete verified evidence for requested prefix.",
+      "generatedDimensions": "Zero, first, adjacent to checkpoint, head, out of bounds",
+      "expected": "State after exactly steps 1..position. Out-of-range coordinate returns InvalidPosition.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Restore each prefix and compare canonical bytes against uninterrupted domain execution."
+      }
+    },
+    {
+      "id": "INV-CKPT",
+      "category": "checkpoints",
+      "classification": "implemented",
+      "summary": "Checkpoint equivalence and integrity",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "StoredCheckpoint",
+        "VerifiedState",
+        "IStateCodec"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayPropertyTests.cs",
+          "symbol": "Event_histories_restore_every_position_to_its_recorded_hash",
+          "lines": [
+            57,
+            57
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Complete same-schema checkpoint at/before target; valid record chain and compatible versions.",
+      "generatedDimensions": "Checkpoint interval, adjacent positions, corrupted bytes and rehashed forged snapshot",
+      "expected": "Valid checkpoint route agrees with independent full-prefix fold; corruption is reported.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Run same history with several checkpoint spacings; compare every prefix and exercise fixture corruption."
+      }
+    },
+    {
+      "id": "INV-FORK",
+      "category": "branching",
+      "classification": "implemented",
+      "summary": "Fork-prefix correctness",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Sibling_branches_with_changed_contexts_are_independent_and_reproducible_after_a_cold_restart",
+          "lines": [
+            24,
+            24
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkPropertyTests.cs",
+          "symbol": "Event_branches_share_the_exact_prefix_and_keep_independent_suffixes",
+          "lines": [
+            57,
+            57
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Verified ancestor and readable fork coordinate; compatible child context.",
+      "generatedDimensions": "Zero/head/middle, nested forks, differing contexts",
+      "expected": "Child restores the ancestor state through fork position; child context starts at the next step.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Check all inherited coordinates and first child step for several ancestor depths."
+      }
+    },
+    {
+      "id": "INV-SOURCE",
+      "category": "branching",
+      "classification": "implemented",
+      "summary": "Source preservation",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Sibling_branches_with_changed_contexts_are_independent_and_reproducible_after_a_cold_restart",
+          "lines": [
+            24,
+            24
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Solo/SoloBranchTests.cs",
+          "symbol": "Branch_with_changed_inputs_changes_the_outcome_and_leaves_every_source_row_unchanged",
+          "lines": [
+            63,
+            63
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Verified source and distinct child ID.",
+      "generatedDimensions": "Retries, alternative suffixes, concurrent child operations",
+      "expected": "Source manifest, stored facts and terminal hashes stay identical while children advance.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Digest parent records before/after child writes including failures and retries."
+      }
+    },
+    {
+      "id": "INV-BRANCH",
+      "category": "branching",
+      "classification": "implemented",
+      "summary": "Sibling independence",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Sibling_branches_with_changed_contexts_are_independent_and_reproducible_after_a_cold_restart",
+          "lines": [
+            24,
+            24
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Two child histories traced to the same source.",
+      "generatedDimensions": "Divergent suffixes, suffix lengths, interleavings, cancellation",
+      "expected": "Mutating one child leaves parent and sibling hashes and state unchanged.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Interleave writes, compare each child with its independent oracle."
+      }
+    },
+    {
+      "id": "INV-COMPARE",
+      "category": "comparison",
+      "classification": "implemented",
+      "summary": "Shared lineage and domain comparison semantics",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "Histories do not descend from the same source",
+          "lines": [
+            330,
+            330
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "AlignedState"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs",
+          "symbol": "Aligned_compare_returns_verified_states_per_position_with_each_history_status",
+          "lines": [
+            217,
+            217
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Both positions readable; same root; domain agrees on comparison meaning.",
+      "generatedDimensions": "Related/unrelated histories, uneven heads, repeated and reordered positions",
+      "expected": "Engine pairs restored states for shared root or returns Conflict for unrelated histories; domain owns semantic alignment and metrics.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Test order preservation and unrelated histories; verify domain metric with an independent oracle."
+      }
+    },
+    {
+      "id": "INV-INVALID",
+      "category": "core",
+      "classification": "implemented",
+      "summary": "Typed failures and fail-closed replay",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine",
+        "TimelineErrorCode",
+        "TimelineVersionKey"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Position_zero_is_the_initial_state_and_bounds_and_identity_errors_are_typed",
+          "lines": [
+            23,
+            23
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "A_rehashed_forged_checkpoint_a_changed_step_hash_and_a_swapped_context_pin_are_CorruptHistory",
+          "lines": [
+            219,
+            219
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Valid type construction except when explicitly testing argument invariants.",
+      "generatedDimensions": "Missing ID/version/artifact, corruption, unverified source, bad position, cancellation",
+      "expected": "NotFound for unknown ID; InvalidPosition for invalid coordinate; missing codec/context maps IncompatibleVersion; integrity corruption maps CorruptHistory; unverified source yields Conflict. Invalid arguments may throw.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Create one independent corruption or incompatibility per case and assert code plus state preservation."
+      }
+    },
+    {
+      "id": "INV-VERSIONS",
+      "category": "integration",
+      "classification": "recommended_pattern",
+      "summary": "Historical compatibility and authorized ownership",
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Solo/SoloOriginals.cs",
+          "symbol": "actor.SubjectId",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "TimelineVersionKey",
+        "CreateSourceRequest"
+      ],
+      "tests": [
+        {
+          "path": "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs",
+          "symbol": "Cold_server_restart_replays_with_the_pinned_v7_reducer_and_context_not_current_v8",
+          "lines": [
+            67,
+            67
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Solo/SoloOriginalTests.cs",
+          "symbol": "Only_the_verified_owner_can_open_or_restore_and_denials_do_not_reveal_existence",
+          "lines": [
+            164,
+            164
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Host retains the exact historical registrations and enforces ownership.",
+      "generatedDimensions": "Updated reducer, missing versions, changed policy pin, distinct actors",
+      "expected": "Historical replay uses historical pins. Unauthorized access is refused by the host boundary; test required at each target entry point.",
+      "verification": {
+        "project": "tests/Marrow",
+        "procedure": "Exercise cold historical readers and caller authorization/account isolation. Review target identity and authorization boundaries."
+      }
+    },
+    {
+      "id": "INV-CAPTURE",
+      "category": "integration",
+      "classification": "requires_new_adapter",
+      "summary": "Authoritative capture fits branch semantics",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "CreateSourceRequest",
+        "OrderedInput",
+        "IDeterministicTransition"
+      ],
+      "tests": [],
+      "preconditions": "Every mutation path identified and starting state available.",
+      "generatedDimensions": "Retries, out-of-band writes, partial commit, missing pre-adoption data",
+      "expected": "History claimed reconstructible only where coverage, ordering, codec versions and genesis are proven.",
+      "verification": {
+        "project": "target domain or integration tests",
+        "procedure": "Inject concurrent writes and partial failures in the target; verify durable capture with a target-specific oracle."
+      }
+    },
+    {
+      "id": "INV-GL-STATE",
+      "category": "ghost-lap",
+      "classification": "implemented",
+      "summary": "Authority, movement, Charge/Burst and score",
+      "sources": [
+        {
+          "path": "src/GhostLap/Simulation/GhostLapTransition.cs",
+          "symbol": "public sealed class GhostLapTransition :",
+          "lines": [
+            27,
+            27
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Simulation/InputAdmission.cs",
+          "symbol": "public static class InputAdmission",
+          "lines": [
+            35,
+            35
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Simulation/GameModel.cs",
+          "symbol": "public int TotalScore",
+          "lines": [
+            33,
+            33
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/GhostLap/Solo/SoloOriginalTests.cs",
+          "symbol": "Restore_from_the_database_at_every_tick_equals_the_uninterrupted_live_state",
+          "lines": [
+            97,
+            97
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Simulation/FullGameTests.cs",
+          "symbol": "A_full_round_plays_every_rule_finalizes_once_and_replays_to_the_same_hash",
+          "lines": [
+            45,
+            45
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Valid pinned game rules, server-admitted inputs, complete state.",
+      "generatedDimensions": "Movement axes, ring boundary, hold expiry, Charge deadline, Burst edges and score penalties",
+      "expected": "Position/score reflect deterministic server phases; held input, remainder, charge and cooldown survive exact restore.",
+      "verification": {
+        "project": "tests/GhostLap",
+        "procedure": "Compare uninterrupted and cold-restored traces around rule thresholds using fixed seeds."
+      }
+    },
+    {
+      "id": "INV-GL-HISTORY",
+      "category": "ghost-lap",
+      "classification": "implemented",
+      "summary": "Original recording and independent child",
+      "sources": [
+        {
+          "path": "src/GhostLap/Solo/TickRecorder.cs",
+          "symbol": "_engine.AppendAsync",
+          "lines": [
+            123,
+            123
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/GhostLap/Solo/SoloBranches.cs",
+          "symbol": "_engine.ForkAsync",
+          "lines": [
+            194,
+            194
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/GhostLap/Solo/SoloOriginalTests.cs",
+          "symbol": "Restore_from_the_database_at_every_tick_equals_the_uninterrupted_live_state",
+          "lines": [
+            97,
+            97
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Solo/SoloBranchTests.cs",
+          "symbol": "Branch_with_changed_inputs_changes_the_outcome_and_leaves_every_source_row_unchanged",
+          "lines": [
+            63,
+            63
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/GhostLap/Solo/SoloOriginalTests.cs",
+          "symbol": "Original_has_every_tick_including_empty_ones_full_checkpoints_and_an_owned_complete_row",
+          "lines": [
+            30,
+            30
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Server owns the tick sequence; source complete and fork inside Solo policy bounds.",
+      "generatedDimensions": "Empty tick, first/last allowed fork, divergent child, retry",
+      "expected": "Every applied tick is recorded, historical positions match live and changes in child leave source rows untouched.",
+      "verification": {
+        "project": "tests/GhostLap",
+        "procedure": "Generate input schedules and compare every historical tick, then compare source digests after child continuation."
+      }
+    },
+    {
+      "id": "INV-RV-LEDGER",
+      "category": "revenant",
+      "classification": "implemented",
+      "summary": "Balanced integer accounting and immutable postings",
+      "sources": [
+        {
+          "path": "scripts/db/migrations/revenant/0001_ledger_core.sql",
+          "symbol": "CREATE TABLE",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Timeline/ObservedFinanceV4.cs",
+          "symbol": "public sealed class ObservedFinanceTransition :",
+          "lines": [
+            246,
+            246
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Revenant/Ledger/LedgerConstraintTests.cs",
+          "symbol": "Balanced_groups_conserve_the_six_bank_total_and_every_imbalance_is_refused",
+          "lines": [
+            653,
+            653
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Valid ledger payment state, currency and linked postings.",
+      "generatedDimensions": "Balanced/split/imbalanced groups, currency, reversals and retries",
+      "expected": "Valid same-currency posting groups conserve total; invalid groups are refused and returns use new mirror postings.",
+      "verification": {
+        "project": "tests/Revenant",
+        "procedure": "Generate balanced groups then perturb one leg; verify commit-time refusal and replay-derived totals."
+      }
+    },
+    {
+      "id": "INV-RV-REPLAY",
+      "category": "revenant",
+      "classification": "implemented",
+      "summary": "Ordered facts, Replay isolation and policy-aware outcomes",
+      "sources": [
+        {
+          "path": "src/Revenant/Timeline/ObservedFinanceV4.cs",
+          "symbol": "public sealed class ObservedFinanceTransition :",
+          "lines": [
+            246,
+            246
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Counterfactual/V4ReplayWorker.cs",
+          "symbol": "var child = (await engine.ForkAsync",
+          "lines": [
+            103,
+            143
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Revenant/Counterfactual/V4CounterfactualEconomics.cs",
+          "symbol": "internal static V4EconomicComparison Compare",
+          "lines": [
+            41,
+            41
+          ],
+          "kind": "source"
+        }
+      ],
+      "contracts": [
+        "ITimelineEngine"
+      ],
+      "tests": [
+        {
+          "path": "tests/Revenant/Counterfactual/V4ReplayPostgresTests.cs",
+          "symbol": "Replay_login_forks_only_its_tenant_and_publishes_verified_readback",
+          "lines": [
+            92,
+            92
+          ],
+          "kind": "test"
+        },
+        {
+          "path": "tests/Revenant/Counterfactual/V4CausalPolicyTests.cs",
+          "symbol": "Economics_reconciles_distinct_equal_principals_pending_exposure_and_signed_costs",
+          "lines": [
+            29,
+            29
+          ],
+          "kind": "test"
+        }
+      ],
+      "preconditions": "Closed authorized source, verified manifest and pinned policy/model context.",
+      "generatedDimensions": "Fact order, tied effective times, seals, policy alternatives, tenant isolation",
+      "expected": "Child starts at the exact prefix, publishes only verified readback, source SQL/history unchanged and economics derived from counterfactual outcomes.",
+      "verification": {
+        "project": "tests/Revenant",
+        "procedure": "Generate economic edge cases around seals, repeated retries, and policy changes; compare source digests and independently reconcile outcomes."
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "id": "P01",
+      "category": "direct",
+      "classification": "recommended_pattern",
+      "summary": "Direct .NET reuse with authoritative backend composition.",
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "scripts/db/migrations/marrow_timeline/0001_timeline_journal.sql",
+          "symbol": "CREATE ROLE marrow_timeline_runtime",
+          "lines": [
+            15,
+            15
+          ],
+          "kind": "source"
+        }
+      ],
+      "capabilities": [
+        "ordered-journal",
+        "postgres-composition",
+        "historical-version-pins"
+      ],
+      "invariants": [
+        "INV-DET",
+        "INV-CKPT",
+        "INV-VERSIONS",
+        "INV-SOURCE"
+      ],
+      "requiredWork": "Use Timeline in domain code, add Infrastructure to the composition project for the shipped engine and retain Kernel transitively. Implement state/input/context, pure transition, codecs, version registrations and authorization. Provision PostgreSQL schema and long-lived NpgsqlDataSource separately.",
+      "limitations": "Requires a compatible .NET target and supported PostgreSQL composition; the public contracts alone do not construct the engine."
+    },
+    {
+      "id": "P02",
+      "category": "frontend",
+      "classification": "recommended_pattern",
+      "summary": "Frontend over a compatible .NET application backend.",
+      "sources": [
+        {
+          "path": "web/packages/timeline-ui/src/adapter.ts",
+          "symbol": "export interface TimelineAdapter",
+          "lines": [
+            27,
+            27
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "web/packages/contracts/src/position.ts",
+          "symbol": "TimelinePosition",
+          "lines": [
+            7,
+            7
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        }
+      ],
+      "capabilities": [
+        "verified-restore",
+        "independent-fork",
+        "aligned-comparison"
+      ],
+      "invariants": [
+        "INV-EXACT",
+        "INV-COMPARE",
+        "INV-VERSIONS"
+      ],
+      "requiredWork": "Keep history authoritative in .NET. Design typed HTTP/realtime endpoints with identity, branch, logical coordinate, stale response handling and application metrics. Use canonical decimal positions on the wire where applicable.",
+      "limitations": "Existing scrubber is optional presentation; browser does not own historical state."
+    },
+    {
+      "id": "P03",
+      "category": "service",
+      "classification": "requires_new_service_boundary",
+      "summary": "Proposed .NET service/process boundary for a non-.NET app.",
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs",
+          "symbol": "class PostgresTimelineStore",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "web/packages/timeline-ui/src/adapter.ts",
+          "symbol": "export interface TimelineAdapter",
+          "lines": [
+            27,
+            27
+          ],
+          "kind": "source"
+        }
+      ],
+      "capabilities": [
+        "postgres-composition",
+        "historical-version-pins",
+        "ordered-journal"
+      ],
+      "invariants": [
+        "INV-DET",
+        "INV-VERSIONS",
+        "INV-ORDER",
+        "INV-SOURCE"
+      ],
+      "requiredWork": "Implement service DTOs/serialization, authentication/authorization, state ownership, durable capture, PostgreSQL composition, error mapping, operation keys, concurrency/retry behavior, version policy and comparison semantics.",
+      "limitations": "No native JS/Python binding or generic bridge in baseline. This is a design recommendation."
+    },
+    {
+      "id": "P04",
+      "category": "ordered-history",
+      "classification": "recommended_pattern",
+      "summary": "Adapt an existing ordered event/input stream.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineReconstructor.cs",
+          "symbol": "public async Task<Result<Reconstruction, TimelineError>> RestoreWithinAsync",
+          "lines": [
+            59,
+            59
+          ],
+          "kind": "source"
+        }
+      ],
+      "capabilities": [
+        "ordered-journal",
+        "verified-restore",
+        "historical-version-pins"
+      ],
+      "invariants": [
+        "INV-ORDER",
+        "INV-DET",
+        "INV-EXACT"
+      ],
+      "requiredWork": "Prove complete genesis and stream coverage; map coordinates, canonical ordering and stable IDs; retain historical codec/reducer semantics and rehearse import with replay equivalence.",
+      "limitations": "A declared event source does not prove complete history or order."
+    },
+    {
+      "id": "P05",
+      "category": "mutable-crud",
+      "classification": "requires_new_adapter",
+      "summary": "Establish an authoritative history for mutable CRUD.",
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs",
+          "symbol": "internal sealed class PersistentTimelineEngine",
+          "lines": [
+            21,
+            21
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        }
+      ],
+      "capabilities": [
+        "ordered-journal",
+        "verified-restore",
+        "independent-fork"
+      ],
+      "invariants": [
+        "INV-CAPTURE",
+        "INV-ORDER",
+        "INV-CKPT",
+        "INV-FORK"
+      ],
+      "requiredWork": "Choose capture transaction boundary, gap/backfill policy, genesis, stable ordering, versioned payloads, checkpoint and child mutation semantics. Validate concurrency, retry and partial commits.",
+      "limitations": "Earlier history is unverified until reconstructible evidence is shown."
+    },
+    {
+      "id": "P06",
+      "category": "insufficient-evidence",
+      "classification": "unverified",
+      "summary": "Defer architecture selection pending target evidence.",
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs",
+          "symbol": "services.AddSingleton<ITimelineEngine",
+          "lines": [
+            47,
+            47
+          ],
+          "kind": "source"
+        },
+        {
+          "path": "src/Marrow.Timeline/Internal/TimelineRules.cs",
+          "symbol": "public static Result<IReadOnlyList<OrderedInput<TInput>>, TimelineError> CanonicalizeNextStep",
+          "lines": [
+            22,
+            22
+          ],
+          "kind": "source"
+        }
+      ],
+      "capabilities": [
+        "ordered-journal"
+      ],
+      "invariants": [
+        "INV-CAPTURE"
+      ],
+      "requiredWork": "Resolve backend runtime, authoritative state owner, mutation paths, available history and ordering, persistence and desired temporal operations.",
+      "limitations": "No repository inspection or fitness claim is implied by a target-profile answer."
+    }
+  ],
+  "projects": [
+    {
+      "id": "GhostLap",
+      "path": "src/GhostLap/GhostLap.csproj",
+      "framework": "net10.0",
+      "assembly": "GhostLap.Domain",
+      "layer": "domain",
+      "references": [
+        "GhostLap.Contracts",
+        "Marrow.Kernel",
+        "Marrow.Timeline"
+      ],
+      "packages": {
+        "Npgsql": "10.0.3"
+      },
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/GhostLap/GhostLap.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            3,
+            3
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "GhostLap.Contracts",
+      "path": "src/GhostLap.Contracts/GhostLap.Contracts.csproj",
+      "framework": "net10.0",
+      "assembly": "GhostLap.Contracts",
+      "layer": "domain",
+      "references": [],
+      "packages": {},
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/GhostLap.Contracts/GhostLap.Contracts.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            4,
+            4
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Hosts.Api",
+      "path": "src/Hosts.Api/Hosts.Api.csproj",
+      "framework": "net10.0",
+      "assembly": "Hosts.Api",
+      "layer": "host",
+      "references": [
+        "Marrow.Kernel",
+        "Marrow.Timeline",
+        "Marrow.Infrastructure",
+        "Revenant.Contracts",
+        "Revenant",
+        "GhostLap.Contracts"
+      ],
+      "packages": {
+        "Microsoft.AspNetCore.OpenApi": "10.0.14",
+        "Microsoft.Extensions.ApiDescription.Server": "10.0.14"
+      },
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/Hosts.Api/Hosts.Api.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            19,
+            19
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Hosts.Realtime",
+      "path": "src/Hosts.Realtime/Hosts.Realtime.csproj",
+      "framework": "net10.0",
+      "assembly": "Hosts.Realtime",
+      "layer": "host",
+      "references": [
+        "Marrow.Kernel",
+        "Marrow.Timeline",
+        "Marrow.Infrastructure",
+        "Revenant",
+        "GhostLap",
+        "GhostLap.Contracts"
+      ],
+      "packages": {},
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/Hosts.Realtime/Hosts.Realtime.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            15,
+            15
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Hosts.Worker",
+      "path": "src/Hosts.Worker/Hosts.Worker.csproj",
+      "framework": "net10.0",
+      "assembly": "Hosts.Worker",
+      "layer": "host",
+      "references": [
+        "Marrow.Kernel",
+        "Marrow.Timeline",
+        "Marrow.Infrastructure",
+        "Revenant"
+      ],
+      "packages": {
+        "Microsoft.ML.TimeSeries": "5.0.1"
+      },
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/Hosts.Worker/Hosts.Worker.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            15,
+            15
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Marrow.Infrastructure",
+      "path": "src/Marrow.Infrastructure/Marrow.Infrastructure.csproj",
+      "framework": "net10.0",
+      "assembly": "Marrow.Infrastructure",
+      "layer": "infrastructure",
+      "references": [
+        "Marrow.Kernel",
+        "Marrow.Timeline"
+      ],
+      "packages": {
+        "Microsoft.AspNetCore.Authentication.JwtBearer": "10.0.14",
+        "Npgsql": "10.0.3",
+        "StackExchange.Redis": "3.4.31"
+      },
+      "frameworkReferences": [
+        "Microsoft.AspNetCore.App"
+      ],
+      "sources": [
+        {
+          "path": "src/Marrow.Infrastructure/Marrow.Infrastructure.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            20,
+            20
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Marrow.Kernel",
+      "path": "src/Marrow.Kernel/Marrow.Kernel.csproj",
+      "framework": "net10.0",
+      "assembly": "Marrow.Kernel",
+      "layer": "core",
+      "references": [],
+      "packages": {},
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/Marrow.Kernel/Marrow.Kernel.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            4,
+            4
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Marrow.Timeline",
+      "path": "src/Marrow.Timeline/Marrow.Timeline.csproj",
+      "framework": "net10.0",
+      "assembly": "Marrow.Timeline",
+      "layer": "core",
+      "references": [
+        "Marrow.Kernel"
+      ],
+      "packages": {},
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/Marrow.Timeline/Marrow.Timeline.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            11,
+            11
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Revenant",
+      "path": "src/Revenant/Revenant.csproj",
+      "framework": "net10.0",
+      "assembly": "Revenant.Domain",
+      "layer": "domain",
+      "references": [
+        "Revenant.Contracts",
+        "Marrow.Kernel",
+        "Marrow.Timeline"
+      ],
+      "packages": {
+        "Npgsql": "10.0.3",
+        "Microsoft.ML": "5.0.1",
+        "Microsoft.ML.FastTree": "5.0.1"
+      },
+      "frameworkReferences": [
+        "Microsoft.AspNetCore.App"
+      ],
+      "sources": [
+        {
+          "path": "src/Revenant/Revenant.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            3,
+            3
+          ],
+          "kind": "source"
+        }
+      ]
+    },
+    {
+      "id": "Revenant.Contracts",
+      "path": "src/Revenant.Contracts/Revenant.Contracts.csproj",
+      "framework": "net10.0",
+      "assembly": "Revenant.Contracts",
+      "layer": "domain",
+      "references": [],
+      "packages": {},
+      "frameworkReferences": [],
+      "sources": [
+        {
+          "path": "src/Revenant.Contracts/Revenant.Contracts.csproj",
+          "symbol": "<TargetFramework>net10.0</TargetFramework>",
+          "lines": [
+            4,
+            4
+          ],
+          "kind": "source"
+        }
+      ]
+    }
+  ],
+  "sourceHashes": {
+    "TheSandsOfTime.slnx": "fee4eb06ddd2a902e98e250e22fd2993d6d7256d83c3eaf3df08e7c86bcc20e5",
+    "global.json": "d6f64e309beac9c78636c88f796a19ea0d8e0fd23c560e332c8b57cf10e7b0f3",
+    "scripts/db/migrations/marrow_timeline/0001_timeline_journal.sql": "37b62a5ea2fd7ce7322500dd1e4d33315b544734dfbc06a95463f85230b85df7",
+    "scripts/db/migrations/marrow_timeline/0002_revenant_replay_access.sql": "0853054a93487f95bbfcdbc1907849eaf81b85fee6ed07eade89569a0a6ac4b5",
+    "scripts/db/migrations/revenant/0001_ledger_core.sql": "4a4b20c526d2151493977798c1e0f075f3d7691d61a2b43217454982bef8a891",
+    "src/GhostLap.Contracts/GhostLap.Contracts.csproj": "11c0c110e19c9eaeaef66a0382f7a3e4ff6ab395d99ca6664e1ba378371cc47c",
+    "src/GhostLap/GhostLap.csproj": "997a44858fd07819d73313613c6cccc2176daebe7b5b53ae7ad513b5df5eec44",
+    "src/GhostLap/Simulation/GameModel.cs": "e1d479e14b4e3f2aae4b54973873aa57ae7f91bd4e1922a382b0808aa0ff0cb5",
+    "src/GhostLap/Simulation/GhostLapTransition.cs": "8cf96966233f8a865c2bcbb80a0ff41dbecc2d02963eb294e044ae0e67223a0a",
+    "src/GhostLap/Simulation/InputAdmission.cs": "ec7422b40773db9729d8fbf1567a47e22bd3f23e9a04800425aefb2a54a4e669",
+    "src/GhostLap/Solo/SoloBranches.cs": "d738576712597692e865cc5f16545e56519dff3404b301356e4e341d6868a4b7",
+    "src/GhostLap/Solo/SoloOriginals.cs": "257326f46de4c3c4185d96f42f645b2587ebc9798fa34de7bb49ad8bac39f0da",
+    "src/GhostLap/Solo/TickRecorder.cs": "a516eabfe0ab7c217d7e0f6fe6fecba92c57d81b60a3b20cee004cf339caf14c",
+    "src/GhostLap/Timeline/GhostLapTimelineVersions.cs": "3f65795a3794d55d33f713ab43e360bd0b2efe66fbae709edc8b5730000fa63f",
+    "src/Hosts.Api/Hosts.Api.csproj": "cd64c8d8e3c72bd5ac110d685f3914bbf3a78de4128ff8e737ae37fff9be0a2a",
+    "src/Hosts.Api/Program.cs": "edafab995437a902b3fa5eee1c80ad7de88bdad0277c3e903cfacbec04f25077",
+    "src/Hosts.Realtime/GhostLap/Solo/GhostLapSoloRegistration.cs": "e6ff81f93e512c47563e7e497002e42da31bc8307a536c384b1c1dd42be44c61",
+    "src/Hosts.Realtime/Hosts.Realtime.csproj": "a6272281a76f1f8e6c9a4f86255aa4117b2d43fa5499f7bb2d3fa99776484cca",
+    "src/Hosts.Worker/Hosts.Worker.csproj": "cfc8a3c906c0825ec08ac87907e40c29fc8f870f248ecbfafa5593a16a27b1b3",
+    "src/Hosts.Worker/Program.cs": "4938598d7147f3b1446e92936211f54780f039fedd490e390512eccc7d9f78b6",
+    "src/Marrow.Infrastructure/Marrow.Infrastructure.csproj": "f665045c002c104925d1f5698af6cc358ddf4012091af32ff267a911a5faea41",
+    "src/Marrow.Infrastructure/Timeline/PostgresTimelineStore.cs": "0619019f59ad8ee15852b7546bdcf28c0ed69d73c9501dbfda38417b7994cdd3",
+    "src/Marrow.Infrastructure/Timeline/TimelineServiceCollectionExtensions.cs": "0285e51437126c6fcc016595985df936eada19bc3ae9faeed62ae87775b7a7b4",
+    "src/Marrow.Kernel/Marrow.Kernel.csproj": "11c0c110e19c9eaeaef66a0382f7a3e4ff6ab395d99ca6664e1ba378371cc47c",
+    "src/Marrow.Kernel/Results/Result.cs": "c38e691831102f2476b7ef568e2e0b35b00d6f84fa2f1b4b5b7e70851e253668",
+    "src/Marrow.Timeline/Codecs.cs": "6204b7285d6453f5d1769063f6521df618ddd11f76b5ac52fe5846fb3ca5049c",
+    "src/Marrow.Timeline/HistoryModel.cs": "ee0eb17167321a9b8d09ac3ae51b9faadb1a1a3fec0db21a789269b439be2a1f",
+    "src/Marrow.Timeline/Internal/ITimelineStore.cs": "55ed3706d622f53d4b3b6719c53908168eccb6e45b0ea631d9e4a15c68d82331",
+    "src/Marrow.Timeline/Internal/PersistentTimelineEngine.cs": "ddc79760536da6e184c091c064dec6a7d00fa36d7d7ec315668869089246e19b",
+    "src/Marrow.Timeline/Internal/TimelineReconstructor.cs": "4be91d5e189a76203e3345a831fae750260f76a9c7fc41fe679f9e71d64f13ca",
+    "src/Marrow.Timeline/Internal/TimelineRules.cs": "80f5d9572567527e84ad4ef381e4a53054b7441129bd18215c6cec26ef7b9490",
+    "src/Marrow.Timeline/Marrow.Timeline.csproj": "61f9b0c846438160b516b8216b06f863f5b1839c5852d8eeeafa1e1532406239",
+    "src/Marrow.Timeline/TimelineEngine.cs": "522bf60ecc2d54f83db722f9856907bfdb8955b3d3be2a6c1dae28f1bd309d01",
+    "src/Marrow.Timeline/TimelineErrors.cs": "eda9b4181ac4efd7de4c6affa9ed41692d9b30bb2fc8f1a929320143fcbddb68",
+    "src/Marrow.Timeline/TimelineIdentity.cs": "0650432996cf684e34114425c682407e5a42a7a5c989b4bafd838a5df1924af4",
+    "src/Marrow.Timeline/Versioning.cs": "d93b1da878d5a10f00a446ceaed8cce159298305969d03ea91a36a4b079bfe34",
+    "src/Revenant.Contracts/Revenant.Contracts.csproj": "11c0c110e19c9eaeaef66a0382f7a3e4ff6ab395d99ca6664e1ba378371cc47c",
+    "src/Revenant/Counterfactual/V4CounterfactualEconomics.cs": "093a1cecb8fc9a7bd2d55af8365fd891cf979a733c2af129a5bd4c65b0693cca",
+    "src/Revenant/Counterfactual/V4ReplayWorker.cs": "0d50f274baed02baab86266bc61e4e5dc910d2258795884dd2927dbacdf01a7e",
+    "src/Revenant/Revenant.csproj": "30b3685508fc8321ad7e205ef62b2d6a795a6194d0e2007582487b47942849a0",
+    "src/Revenant/Timeline/FinanceTimelineAdapter.cs": "3faf59b536ecc60f9dc57097c95b44cbba196e7c7099bfd435a4f950a080ad91",
+    "src/Revenant/Timeline/ObservedFinanceV4.cs": "bad0844507accf11527bf1f01f76a923f2904a829293fee98af69a3a1651acfd",
+    "tests/Architecture/ModuleArchitectureTests.cs": "9cd91b8cfaf066d54e8a53c9d755ed0b043256613afbe0700911946ff8dc9010",
+    "tests/GhostLap/Simulation/FullGameTests.cs": "f55e6c07f91d70e0a376ba9f8ecac7518fd0d36e1813fdf35084c59e7ff79818",
+    "tests/GhostLap/Solo/SoloBranchTests.cs": "7d90800b59155ba61346998985243eb6e41db50305e311665529ddfdcff5adc2",
+    "tests/GhostLap/Solo/SoloOriginalTests.cs": "b07c12b4d3ec68ae05cf67fdff5bfa3a3ee1239a50f6e45db43479e333f2cfbf",
+    "tests/Marrow/Marrow.Tests.csproj": "658b5fee9343f52fb65ce09572ea5f1dbf8ff2dbd2aa9dac6c63ef76ea2e31d8",
+    "tests/Marrow/Timeline/EndToEnd/CrossDomainShapeGateTests.cs": "0daae83dcb793cb06d2dc3d62d8af770a47bf3ab23a349480194e0a5245fa2d6",
+    "tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs": "02bad9b669fb343cc7d68d6233abaf6b9cb408c775605ae7e1d9c87284ccee84",
+    "tests/Marrow/Timeline/Engine/ForkPropertyTests.cs": "4798a4dc15679fd9f50ea865cf36b23c59f20806fb51d33d93b1f173881a7ff7",
+    "tests/Marrow/Timeline/Engine/RestoreReplayPropertyTests.cs": "c6db7d5646b2b2f6d0753871bf4c33cf431bfe9b304da32036f3e55dbe6e5a9e",
+    "tests/Marrow/Timeline/Engine/RestoreReplayTests.cs": "e1c9bfe89aa5bc0497d26949ce851af40725d2a751d0d9cfcdf6420dd8a98985",
+    "tests/Marrow/Timeline/Persistence/PostgresTimelineStoreTests.cs": "272f7624a594742b9d9208f93ad54329f16e5f3aac5a3121e738374e06bcc8aa",
+    "tests/Marrow/Timeline/TimelineRulesTests.cs": "b68a75720d7ffe584ab5ee7c98d67d9b9645d44f0f581410d7e64676e46a6d60",
+    "tests/Revenant/Counterfactual/V4CausalPolicyTests.cs": "ee7c94f9659b722679443d4b811ee50a349d9a196e9931b9f770fdd32e5354d4",
+    "tests/Revenant/Counterfactual/V4ReplayPostgresTests.cs": "ae101b8bf5e05ddf4e073a15e02058362821a3e9e0b7a6f8a3dd7111d079f642",
+    "tests/Revenant/Ledger/LedgerConstraintTests.cs": "4b1e6d3774f6c4caa236e2907229fdfa63321207f23c42ad82175ff74c5c9ff9",
+    "web/packages/contracts/src/position.ts": "e00f18595db06f2c9b2edd28732bea79726a529d003a158cf77a72c7b77c42fd",
+    "web/packages/timeline-ui/src/adapter.ts": "351d446c6f30d705bbd97a48b910e5e3a039c4b90bc0de3bba93d89e7cbd55ce"
+  }
+}

@@ -1,0 +1,14 @@
+# Temporal verification inventory
+
+The versioned [catalog](../../tools/marrow-runtime-mcp/intelligence/catalog/engine.json) specifies each invariant's preconditions, contracts, implementation anchor, generated dimensions, expected behavior, existing test definitions and proposed verification location. Query by ID or scope with `get_invariant_catalog`.
+
+| IDs | Verification claim | Source-defined evidence |
+|---|---|---|
+| INV-DET, INV-ORDER, INV-EXACT | Stable canonical reconstruction, ordered contiguous recording and exact prefix restore. | [RestoreReplayPropertyTests](../../tests/Marrow/Timeline/Engine/RestoreReplayPropertyTests.cs), [TimelineRulesTests](../../tests/Marrow/Timeline/TimelineRulesTests.cs) |
+| INV-CKPT, INV-INVALID | Valid checkpoints agree with prefix fold. Forged checkpoints, missing versions and illegal input yield contract-specific failures. | [RestoreReplayTests](../../tests/Marrow/Timeline/Engine/RestoreReplayTests.cs) |
+| INV-FORK, INV-SOURCE, INV-BRANCH, INV-COMPARE | Inherited prefix, parent preservation, sibling independence and same-root aligned comparison. | [ForkPropertyTests](../../tests/Marrow/Timeline/Engine/ForkPropertyTests.cs), [ForkContinueCompareTests](../../tests/Marrow/Timeline/Engine/ForkContinueCompareTests.cs) |
+| INV-VERSIONS, INV-CAPTURE | Target must prove compatible historical versions, authorization and capture completeness. | Pinned cold restore and Ghost Lap ownership tests are examples. Capture coverage requires target tests. |
+| INV-GL-STATE, INV-GL-HISTORY | Server inputs, movement, Charge/Burst, score, tick recording, restore and isolated branch. | [FullGameTests](../../tests/GhostLap/Simulation/FullGameTests.cs), [SoloOriginalTests](../../tests/GhostLap/Solo/SoloOriginalTests.cs), [SoloBranchTests](../../tests/GhostLap/Solo/SoloBranchTests.cs) |
+| INV-RV-LEDGER, INV-RV-REPLAY | Balanced append-only financial records, ordered facts, policy-pinned isolated Replay and economic consistency. | [LedgerConstraintTests](../../tests/Revenant/Ledger/LedgerConstraintTests.cs), [V4ReplayPostgresTests](../../tests/Revenant/Counterfactual/V4ReplayPostgresTests.cs), [V4CausalPolicyTests](../../tests/Revenant/Counterfactual/V4CausalPolicyTests.cs) |
+
+Stage 10 can extend existing FsCheck 3.6.0/xUnit coverage by varying checkpoint spacing, input order collisions, branch depth, operation retries, corruption and version retention. Use pure domain oracles where possible and controlled persistence fixtures for commit effects. Preserve FsCheck replay seed, versions, fixture identity, minimal shrunk input and the first differing coordinate/hash. Never use personal runtime state as the oracle. Stage 07 exercised the catalog and MCP tooling. Engine, domain and new property execution belongs to later verification. [Existing test project](../../tests/Marrow/Marrow.Tests.csproj)

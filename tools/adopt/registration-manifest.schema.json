@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Marrow workspace registration manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "status", "transactionStatus", "target", "registrationId", "installation",
+    "objective", "createdAt", "updatedAt", "rebindCount", "mcpFileExisted", "mcpServersExisted",
+    "files", "servers"
+  ],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "status": {"const": "registered"},
+    "transactionStatus": {"const": "clean"},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "device", "inode"],
+      "properties": {
+        "root": {"type": "string", "minLength": 1},
+        "device": {"type": "integer", "minimum": 0},
+        "inode": {"type": "integer", "minimum": 0}
+      }
+    },
+    "registrationId": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "installation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "toolkitRoot", "engineRoot", "catalogSha256"],
+      "properties": {
+        "version": {"const": "0.1.0"},
+        "toolkitRoot": {"type": "string", "minLength": 1},
+        "engineRoot": {"type": "string", "minLength": 1},
+        "catalogSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "objective": {"type": "string", "minLength": 1},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "updatedAt": {"type": "string", "format": "date-time"},
+    "rebindCount": {"type": "integer", "minimum": 0},
+    "mcpFileExisted": {"type": "boolean"},
+    "mcpServersExisted": {"type": "boolean"},
+    "files": {
+      "type": "object",
+      "propertyNames": {"pattern": "^\\.kiro/"},
+      "additionalProperties": {
+        "allOf": [{"$ref": "#/$defs/resource"}, {"properties": {"kind": {"enum": ["file", "link"]}}}]
+      }
+    },
+    "servers": {
+      "type": "object",
+      "required": ["marrow-intelligence", "Context7"],
+      "additionalProperties": {
+        "allOf": [{"$ref": "#/$defs/resource"}, {"properties": {"kind": {"const": "server"}}}]
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "owned", "sha256"],
+      "properties": {
+        "kind": {"type": "string"},
+        "owned": {"type": "boolean"},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    }
+  }
+}

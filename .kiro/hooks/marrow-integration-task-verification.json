@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "marrow-integration-task-verification",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "command",
+        "command": "node tools/verify/hook-launch.mjs H08"
+      },
+      "timeout": 30,
+      "enabled": true
+    }
+  ]
+}

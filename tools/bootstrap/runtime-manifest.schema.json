@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Marrow Local runtime manifest version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "runtimeId", "ownership", "selectedPath", "source", "expectedRevision",
+    "expectedConfiguration", "provenance", "composeProject", "containers", "frontendUrl",
+    "loopbackPort", "lifecycleState", "lastSuccessfulReadiness", "updatedAt", "pendingPrerequisites", "checkpoint"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "runtimeId": { "type": "string", "pattern": "^(borrowed-[0-9a-f]{24}|[0-9a-f]{32})$" },
+    "ownership": { "enum": ["borrowed", "toolkit-owned"] },
+    "selectedPath": { "enum": ["borrowed", "fresh"] },
+    "source": { "type": "string", "minLength": 1 },
+    "expectedRevision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "expectedConfiguration": { "$ref": "#/$defs/digest" },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "composeProject": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$" },
+    "containers": { "type": "array", "items": { "$ref": "#/$defs/container" } },
+    "frontendUrl": { "$ref": "#/$defs/url" },
+    "loopbackPort": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+    "lifecycleState": { "enum": ["ready", "verified", "stopped"] },
+    "lastSuccessfulReadiness": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["verifiedAt", "binding", "transport", "functional"],
+      "properties": {
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["containerInstances", "frontendFingerprint"],
+          "properties": {
+            "containerInstances": { "type": "object" },
+            "frontendFingerprint": { "$ref": "#/$defs/digest" }
+          }
+        },
+        "transport": { "type": "object" },
+        "functional": { "type": "object", "required": ["ok", "step"], "properties": { "ok": { "const": true } } }
+      }
+    },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "pendingPrerequisites": { "$ref": "#/$defs/strings" },
+    "checkpoint": { "enum": ["borrowed-verified", "ready", "stopped"] }
+  },
+  "$defs": {
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "url": { "type": "string", "pattern": "^http://(localhost|127\\.0\\.0\\.1):[1-9][0-9]{3,4}/$" },
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "imageRevisions"],
+      "properties": {
+        "classification": { "enum": ["matching_revision_labels", "exact_revision_unverified", "owned_configuration_labels"] },
+        "imageRevisions": { "type": "object", "additionalProperties": { "type": ["string", "null"] } }
+      }
+    },
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "imageId", "service", "state", "health", "startedAt", "exitCode"],
+      "properties": {
+        "id": { "type": "string" },
+        "imageId": { "type": "string" },
+        "service": { "type": ["string", "null"] },
+        "state": { "type": "string" },
+        "health": { "type": ["string", "null"] },
+        "startedAt": { "type": "string" },
+        "exitCode": { "type": "integer" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "operation", "ok", "code", "ownership", "path", "data", "missingPrerequisites", "error", "recovery"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "operation": { "enum": ["discover", "preflight", "plan", "status", "verify", "launch", "open", "stop", "restart", "unknown"] },
+        "ok": { "type": "boolean" },
+        "code": {
+          "enum": ["OK", "READY", "VERIFIED", "STOPPED", "INVALID_ARGUMENT", "MISSING_PREREQUISITE",
+            "AUTHORIZATION_REQUIRED", "OWNERSHIP_REFUSED", "INCOMPATIBLE", "NOT_READY", "VERIFICATION_FAILED",
+            "PORT_OCCUPIED", "INSUFFICIENT_STORAGE", "BUSY", "PROVISION_FAILED", "BROWSER_OPEN_FAILED", "STATE_ERROR"]
+        },
+        "ownership": { "enum": ["toolkit-owned", "borrowed", "unrelated", "incompatible", "missing", null] },
+        "path": { "enum": ["borrowed", "fresh", null] },
+        "data": { "type": "object" },
+        "missingPrerequisites": { "$ref": "#/$defs/strings" },
+        "error": {
+          "type": ["object", "null"],
+          "required": ["message"],
+          "additionalProperties": false,
+          "properties": { "message": { "type": "string" } }
+        },
+        "recovery": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

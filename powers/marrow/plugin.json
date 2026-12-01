@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "marrow",
+  "version": "0.1.0",
+  "description": "Source-grounded Marrow deterministic history and temporal integration guidance.",
+  "author": {"name": "The Sands of Time contributors"},
+  "repository": "https://github.com/nightwing9-bit/the-sands-of-time",
+  "license": "MIT",
+  "keywords": [
+    "Marrow", "deterministic history", "historical restoration", "alternate futures",
+    "temporal integration", "domain adapter design", "temporal verification"
+  ]
+}

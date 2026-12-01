@@ -1,0 +1,9 @@
+FROM node:24-alpine AS build
+WORKDIR /web
+COPY . .
+RUN npm ci --no-audit --no-fund \
+    && npm run build --workspace @sands/ghost-lap
+
+FROM nginx:1.28-alpine
+COPY --from=build /web/apps/ghost-lap/dist/ /usr/share/nginx/html/
+EXPOSE 8080

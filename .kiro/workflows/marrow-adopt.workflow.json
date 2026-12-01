@@ -1,0 +1,57 @@
+{
+  "name": "marrow-adopt",
+  "description": "Plan a personalized, independently audited Marrow integration specification for the current target application. Planning only.",
+  "steps": [
+    {
+      "type": "step",
+      "id": "cartographer",
+      "agent": "application-cartographer",
+      "prompt": "Profile the explicitly bound current workspace. Begin a new planning-only adoption run for its recorded objective. Refuse protected, unrelated or unbound targets."
+    },
+    {
+      "type": "step",
+      "id": "architect",
+      "agent": "marrow-architect",
+      "prompt": "Choose the integration architecture for adoption run {{cartographer.output}}. Use only the validated Cartographer handoff of that run."
+    },
+    {
+      "type": "step",
+      "id": "designer",
+      "agent": "domain-adapter-designer",
+      "prompt": "Design the domain adapters and temporal integration for adoption run {{architect.output}}. Use only the validated Architect handoff of that run."
+    },
+    {
+      "type": "step",
+      "id": "composer",
+      "agent": "spec-composer",
+      "prompt": "COMPOSE the native specification and integration blueprint for adoption run {{designer.output}} in its allocated spec directory."
+    },
+    {
+      "type": "repeat",
+      "id": "audit-cycle",
+      "maxIterations": 2,
+      "onMaxIterations": "abort",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".kiro/marrow-adopt/runs/{{cartographer.output}}/accepted.json",
+          "jsonPath": "$.ok",
+          "value": true
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "audit",
+          "agent": "temporal-auditor",
+          "prompt": "Independently audit the actual published specification for adoption run {{cartographer.output}}. Composer step output must be the same run: {{composer.output}}."
+        },
+        {
+          "type": "step",
+          "id": "revise",
+          "agent": "spec-composer",
+          "prompt": "REVISE mode for adoption run {{cartographer.output}}. Run begin-revision and follow its result; make no change when the audit already passed."
+        }
+      ]
+    }
+  ]
+}

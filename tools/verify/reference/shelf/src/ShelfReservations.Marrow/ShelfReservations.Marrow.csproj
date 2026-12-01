@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <MarrowCheckoutDir Condition="'$(MarrowCheckoutDir)' == ''">$(MARROW_CHECKOUT_DIR)</MarrowCheckoutDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ShelfReservations/ShelfReservations.csproj" />
+    <ProjectReference Include="$(MarrowCheckoutDir)/src/Marrow.Kernel/Marrow.Kernel.csproj" />
+    <ProjectReference Include="$(MarrowCheckoutDir)/src/Marrow.Timeline/Marrow.Timeline.csproj" />
+    <ProjectReference Include="$(MarrowCheckoutDir)/src/Marrow.Infrastructure/Marrow.Infrastructure.csproj" />
+    <InternalsVisibleTo Include="ShelfReservations.Marrow.Tests" />
+  </ItemGroup>
+</Project>

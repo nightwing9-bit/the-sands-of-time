@@ -1,0 +1,33 @@
+{
+  "name": "marrow-verify",
+  "description": "Review a current owner-authorized deterministic Marrow verification run for the registered workspace.",
+  "steps": [
+    {
+      "type": "step",
+      "id": "read-verification",
+      "agent": "temporal-auditor",
+      "prompt": "VERIFY IMPLEMENTATION / SELECT. Run only the verification review-input command. Return the bare 32-hex run ID only for PLAN_ONLY or VERIFIED_INTEGRATION. Send an error for missing, stale, blocked, partial or failed evidence. The operator runs the deterministic verifier before this workflow."
+    },
+    {
+      "type": "repeat",
+      "id": "independent-verification",
+      "maxIterations": 1,
+      "onMaxIterations": "abort",
+      "stopCondition": {
+        "fileCheck": {
+          "path": ".kiro/marrow-verify/accepted-{{read-verification.output}}.json",
+          "jsonPath": "$.review",
+          "value": "PASS"
+        }
+      },
+      "steps": [
+        {
+          "type": "step",
+          "id": "audit-verification",
+          "agent": "temporal-auditor",
+          "prompt": "VERIFY IMPLEMENTATION / REVIEW. Independently review current run {{read-verification.output}}. Use review-input's reviewInventory to open all four exact spec files (requirements, design, tasks, blueprint) with read tools. Read the applicable implementation, independent oracle and project files listed in sourceFiles and both exact harnessFiles, requesting read-only approval for those toolkit files as needed. Compare the trusted profile, test results, mapped tasks and invariants, source/engine/catalog digests and persistence boundary. For implemented-subset tasks, assess each mapped requirementEvidence claim. Record remaining accepted plan work as open; PASS is limited to the proven implementation, and any substantive gap in that proof prevents PASS. Consult inspect_engine_contracts, verify_dependency_boundary, inspect_history_model and get_invariant_catalog. Author only .kiro/marrow-verify/review-{{read-verification.output}}.json with the exact runId, evidenceSha256, verdict and findings fields. Use 1 to 20 findings with at most 400 characters per string. Wait for the review write to succeed before running review-check as a separate tool call to produce .kiro/marrow-verify/accepted-{{read-verification.output}}.json when the review passes. Return the deterministic status and independent result. Use the native workflow error channel for stale, incomplete or failed evidence or substantive findings."
+        }
+      ]
+    }
+  ]
+}

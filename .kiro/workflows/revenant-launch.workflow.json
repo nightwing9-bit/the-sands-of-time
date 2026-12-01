@@ -1,0 +1,56 @@
+{
+  "name": "revenant-launch",
+  "description": "Verify and open an authorized local Revenant prepared scenario.",
+  "steps": [
+    {
+      "type": "step",
+      "id": "scout",
+      "agent": "marrow-scout",
+      "prompt": "The requested application is revenant. Start a new launch run with explicit Revenant discovery and provide compact Scout JSON including application."
+    },
+    {
+      "type": "step",
+      "id": "provision",
+      "agent": "marrow-provisioner",
+      "prompt": "Use the Scout JSON handoff, explicit runtime and isolated test consent, and controlled preparation:\n{{previous.output}}"
+    },
+    {
+      "type": "step",
+      "id": "runtime",
+      "agent": "marrow-runtime",
+      "prompt": "Establish live readiness from the validated run state. Prepared launch run identifier: {{previous.output}}"
+    },
+    {
+      "type": "step",
+      "id": "sentinel",
+      "agent": "ghostlap-sentinel",
+      "prompt": "Check the bound application's prepared scenario in isolated Playwright. Launch run identifier: {{previous.output}}",
+      "artifacts": {
+        "verify": "tools/bootstrap/.launch-output/{{runtime.output}}-verify.json"
+      },
+      "completion": {
+        "fileCheck": {
+          "path": "tools/bootstrap/.launch-output/{{runtime.output}}-verify.json",
+          "jsonPath": "$.ok",
+          "value": true
+        }
+      }
+    },
+    {
+      "type": "step",
+      "id": "launcher",
+      "agent": "ghostlap-launcher",
+      "prompt": "Use the guarded opener only. Sentinel launch run identifier: {{previous.output}}",
+      "artifacts": {
+        "open": "tools/bootstrap/.launch-output/{{sentinel.output}}-open.json"
+      },
+      "completion": {
+        "fileCheck": {
+          "path": "tools/bootstrap/.launch-output/{{sentinel.output}}-open.json",
+          "jsonPath": "$.ok",
+          "value": true
+        }
+      }
+    }
+  ]
+}

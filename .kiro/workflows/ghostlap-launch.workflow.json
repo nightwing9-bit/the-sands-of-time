@@ -1,0 +1,56 @@
+{
+  "name": "ghostlap-launch",
+  "description": "Verify and open an authorized local Ghost Lap runtime.",
+  "steps": [
+    {
+      "type": "step",
+      "id": "scout",
+      "agent": "marrow-scout",
+      "prompt": "The requested application is ghostlap. Start a new launch run with explicit deterministic discovery and provide the compact Scout handoff including application."
+    },
+    {
+      "type": "step",
+      "id": "provision",
+      "agent": "marrow-provisioner",
+      "prompt": "Use the captured Scout JSON handoff and obtain selection and authorization before preparation:\n{{previous.output}}"
+    },
+    {
+      "type": "step",
+      "id": "runtime",
+      "agent": "marrow-runtime",
+      "prompt": "Establish live readiness and consult Runtime MCP. Prepared launch run identifier: {{previous.output}}"
+    },
+    {
+      "type": "step",
+      "id": "sentinel",
+      "agent": "ghostlap-sentinel",
+      "prompt": "Independently verify this ready run with the scoped Playwright MCP and authoritative smoke. Launch run identifier: {{previous.output}}",
+      "artifacts": {
+        "verify": "tools/bootstrap/.launch-output/{{runtime.output}}-verify.json"
+      },
+      "completion": {
+        "fileCheck": {
+          "path": "tools/bootstrap/.launch-output/{{runtime.output}}-verify.json",
+          "jsonPath": "$.ok",
+          "value": true
+        }
+      }
+    },
+    {
+      "type": "step",
+      "id": "launcher",
+      "agent": "ghostlap-launcher",
+      "prompt": "Use the guarded opener only. Sentinel launch run identifier: {{previous.output}}",
+      "artifacts": {
+        "open": "tools/bootstrap/.launch-output/{{sentinel.output}}-open.json"
+      },
+      "completion": {
+        "fileCheck": {
+          "path": "tools/bootstrap/.launch-output/{{sentinel.output}}-open.json",
+          "jsonPath": "$.ok",
+          "value": true
+        }
+      }
+    }
+  ]
+}

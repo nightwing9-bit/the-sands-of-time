@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Marrow Verify run v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "runId", "time", "mode", "status", "target", "registration",
+    "plan", "inputs", "operation", "invariants", "tasks"
+  ],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "runId": {"$ref": "#/$defs/identity"},
+    "time": {"type": "string", "format": "date-time"},
+    "mode": {"enum": ["full", "pure"]},
+    "status": {"enum": ["PLAN_ONLY", "PARTIALLY_IMPLEMENTED", "VERIFIED_INTEGRATION", "FAILED", "BLOCKED"]},
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "device", "inode"],
+      "properties": {
+        "root": {"type": "string", "minLength": 1},
+        "device": {"type": "integer", "minimum": 0},
+        "inode": {"type": "integer", "minimum": 0}
+      }
+    },
+    "registration": {"anyOf": [{"$ref": "#/$defs/identity"}, {"type": "null"}]},
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adoptionRun", "sourceSha256", "specSha256", "auditSha256", "origin", "targetId", "attempt"],
+      "properties": {
+        "adoptionRun": {"$ref": "#/$defs/identity"},
+        "sourceSha256": {"$ref": "#/$defs/digest"},
+        "specSha256": {"$ref": "#/$defs/digest"},
+        "auditSha256": {"$ref": "#/$defs/digest"},
+        "origin": {"type": "string", "minLength": 1},
+        "targetId": {"$ref": "#/$defs/identity"},
+        "attempt": {"type": "integer", "minimum": 1}
+      }
+    },
+    "inputs": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "engine", "harness", "buildInputs", "spec", "catalog", "profile"],
+          "properties": {
+            "source": {"$ref": "#/$defs/digest"},
+            "engine": {"$ref": "#/$defs/digest"},
+            "harness": {"$ref": "#/$defs/digest"},
+            "buildInputs": {"$ref": "#/$defs/digest"},
+            "spec": {"$ref": "#/$defs/digest"},
+            "catalog": {"$ref": "#/$defs/digest"},
+            "profile": {"type": "string"}
+          }
+        }
+      ]
+    },
+    "operation": {"type": "object"},
+    "invariants": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "tasks": {"type": "object"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "PLAN_ONLY"}}},
+      "then": {"properties": {"operation": {"maxProperties": 0}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "VERIFIED_INTEGRATION"}}},
+      "then": {
+        "properties": {
+          "mode": {"const": "full"},
+          "registration": {"$ref": "#/$defs/identity"},
+          "inputs": {"type": "object"},
+          "operation": {
+            "required": ["command", "profile", "exitCode", "counts", "tests", "trxSha256", "persistence"],
+            "properties": {
+              "exitCode": {"const": 0},
+              "counts": {
+                "required": ["total", "executed", "passed", "failed", "notExecuted"],
+                "properties": {
+                  "total": {"type": "integer", "minimum": 1},
+                  "executed": {"type": "integer", "minimum": 1},
+                  "passed": {"type": "integer", "minimum": 1},
+                  "failed": {"const": 0},
+                  "notExecuted": {"const": 0}
+                }
+              },
+              "tests": {"type": "object", "minProperties": 1},
+              "trxSha256": {"$ref": "#/$defs/digest"},
+              "persistence": {"type": "object"}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "identity": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+  }
+}
